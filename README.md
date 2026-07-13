@@ -2,11 +2,11 @@
 
 한국 술자리 게임 모음 웹앱. **단일 `index.html` 파일**로 동작하며 빌드 과정이 없다.
 
-- **라이브**: https://yoon2839-dotcom.github.io/sulgame/
+- **라이브**: GitHub Pages — `https://<owner>.github.io/sulgame/` (저장소 Settings → Pages에서 확인)
 - **배포**: `main` 브랜치에 push하면 GitHub Pages가 ~1분 내 자동 반영
 - **스택**: 순수 HTML/CSS/JS (프레임워크 없음) + CDN 라이브러리 2개 (PeerJS, qrcodejs)
 
-## 구성: 게임 21종
+## 구성: 게임 22종
 
 ### 📱 폰 하나로 같이하기 (13종) — 오프라인, 폰 1대를 돌려가며/같이 보며 플레이
 | 게임 | 함수 진입점 | 비고 |
@@ -25,7 +25,7 @@
 | 이미지 게임 | `openImage` | "~할 것 같은 사람" 동시 지목 |
 | 꽝 뽑기 | `openKkang` | 카드 뒤집기 복불복 |
 
-### 🌐 각자 폰으로 접속 (8종) — PeerJS P2P 온라인, 방 코드/QR 입장
+### 🌐 각자 폰으로 접속 (9종) — PeerJS P2P 온라인, 방 코드/QR 입장
 | 게임 | id | 최소 인원 | 방식 |
 |---|---|---|---|
 | 라이어 게임 | `liar` | 3 | 각자 폰에 제시어, 1명만 라이어 |
@@ -35,6 +35,7 @@
 | 밸런스 투표 | `balance` | 2 | A/B 몰래 투표, 소수파 마시기 |
 | 몰래 미션 | `mission` | 2 | 전원 다른 비밀 미션 배포 |
 | 진실 or 도전 | `tod` | 2 | 차례제, 본인 폰에서 진실/도전×맵기 선택 → 카드 전원 공개, 이성 지목 |
+| 나만 몰라 | `secret` | 3 | 뽑은 사람이 질문 카드를 누군가에게 전달 → **받은 사람만 내용을 못 봄** (전원 구경) → 🍺 마시고 공개 or 😎 패스. 2단계 pick(`secretTarget`→`secretChoice`) |
 | 마피아 | `mafia` | 4 | 밤(마피아/의사/경찰 비밀 지목) ↔ 낮(처형 투표), 승리 판정 자동 |
 
 ## index.html 내부 구조
@@ -56,7 +57,7 @@
 
 **스타 토폴로지, 방장(호스트) 권위 모델.** 방장 Peer id = `zzan-sulgame-v1-` + 4자리 코드. 게스트는 `new Peer()` 후 방장에 connect. 서버 없음 — PeerJS 공용 클라우드가 시그널링만 담당.
 
-- 방장이 모든 상태를 소유: `roomMembers`(이름 배열, 방장이 [0]), `roomGenders`(이름→'m'/'f'/null), `pendVotes`, `maf`, `onTod`
+- 방장이 모든 상태를 소유: `roomMembers`(이름 배열, 방장이 [0]), `roomGenders`(이름→'m'/'f'/null), `pendVotes`, `maf`, `onTod`, `onSecret`
 - **방장도 자기 화면은 `guestOnData()` 경로로 받는다** — `sendTo(name, obj)`가 자기 자신이면 로컬 디스패치, `sendAll` = broadcast + 로컬
 
 ### 메시지 프로토콜

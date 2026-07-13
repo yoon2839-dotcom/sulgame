@@ -340,10 +340,15 @@
         <div class="name">진실 or 도전</div>
         <div class="desc">내 폰에서 고르고 다같이 구경 · 이성 지목</div>
       </div>
-      <div class="game-card" onclick="openOnline('mafia')">
+      <div class="game-card" onclick="openOnline('secret')">
+        <span class="emoji">🙈</span>
+        <div class="name">나만 몰라</div>
+        <div class="desc">내 얘기 카드, 나만 못 봐! 궁금하면 마시기</div>
+      </div>
+      <div class="game-card wide" onclick="openOnline('mafia')">
         <span class="emoji">🔫</span>
         <div class="name">마피아</div>
-        <div class="desc">밤엔 폰으로 몰래, 낮엔 처형 투표</div>
+        <div class="desc">밤엔 각자 폰으로 몰래 지목, 낮엔 토론과 처형 투표 — 앱이 사회자까지 봐줘요</div>
       </div>
     </div>
     <p class="hint" style="margin-top:10px;">한 명이 방을 만들고 코드 공유 → 전원 같은 파일에서 입장! (인터넷 필요)</p>
@@ -898,6 +903,21 @@ const IMAGE_QS = [
   '다이어트 선언하고 3일 만에 포기할 것 같은 사람', '휴대폰 액정 제일 자주 깨먹을 것 같은 사람',
   '제일 부자 될 것 같은 사람', '몰래 타투 있을 것 같은 사람', '취하면 갑자기 영어 할 것 같은 사람',
   '단톡방에서 읽씹 제일 잘할 것 같은 사람',
+];
+
+const SECRET_QS = [
+  '몰래 소개팅 앱 하고 있을 것 같은 사람', '단톡방에 남 욕 잘못 보낼 것 같은 사람',
+  '여기서 제일 능글맞은 사람', '술자리에서 제일 먼저 잠들 것 같은 사람',
+  '월급 받자마자 다 써버릴 것 같은 사람', '애인한테 제일 휘둘릴 것 같은 사람',
+  '몰래 울면서 드라마 볼 것 같은 사람', '거울 보면서 혼자 감탄할 것 같은 사람',
+  '평생 철 안 들 것 같은 사람', '축의금 제일 아까워할 것 같은 사람',
+  '몰래 짝사랑 편지 써봤을 것 같은 사람', '헬스장 등록만 하고 안 갈 것 같은 사람',
+  '제일 뒤끝 있을 것 같은 사람', '노래방 점수에 제일 진심일 것 같은 사람',
+  '길에서 연예인 보면 제일 호들갑 떨 것 같은 사람', '"비밀이야" 하면 제일 먼저 소문낼 것 같은 사람',
+  '전 애인 사진 아직 안 지웠을 것 같은 사람', '셀카 100장 찍고 1장 올릴 것 같은 사람',
+  '몰래 혼자 야식 시켜 먹을 것 같은 사람', '지금 이 게임에서 제일 긴장한 사람',
+  '내 결혼식에 안 올 것 같은 사람', '10년 뒤에도 지금이랑 똑같을 것 같은 사람',
+  '제일 금방 사랑에 빠질 것 같은 사람', '어른인 척하지만 제일 애 같은 사람',
 ];
 
 const MISSIONS = [
@@ -1779,13 +1799,13 @@ function leaveRoom() {
   cleanupPeer();
   stopOnGod();
   roomMembers = []; roomCode = ''; roomGenders = {};
-  maf = null; pendVotes = null; onTod = null;
+  maf = null; pendVotes = null; onTod = null; onSecret = null;
   go('home');
 }
 function backToRoom() {
   stopOnGod();
   if (isHost) {
-    maf = null; pendVotes = null; onTod = null;
+    maf = null; pendVotes = null; onTod = null; onSecret = null;
     broadcast({ t: 'lobby' });
   } else if (guestConn) {
     // 게스트가 라운드 중 나가면 방장에게 알려서 집계가 멈추지 않게
@@ -1800,7 +1820,7 @@ function broadcast(obj) { Object.values(hostConns).forEach(c => { try { c.send(o
 function hostOnData(conn, d) {
   if (d.t === 'join') {
     // 라운드 진행 중엔 입장 보류 — 집계·비밀 배정이 꼬이지 않게
-    if (pendVotes || maf || onTod) {
+    if (pendVotes || maf || onTod || onSecret) {
       try { conn.send({ t: 'busy' }); } catch (e) {}
       setTimeout(() => { try { conn.close(); } catch (e) {} }, 400);
       return;
@@ -1934,12 +1954,13 @@ const ONLINE_GAMES = [
   { id: 'balance', label: '⚖️ 밸런스 투표', min: 2, fn: () => startOnBalance() },
   { id: 'mission', label: '🎯 몰래 미션', min: 2, fn: () => startOnMission() },
   { id: 'tod', label: '😈 진실 or 도전', min: 2, fn: () => startOnTod() },
+  { id: 'secret', label: '🙈 나만 몰라', min: 3, fn: () => startOnSecret() },
   { id: 'mafia', label: '🔫 마피아', min: 4, fn: () => startOnMafia() },
 ];
 function startOnlineGame(id) {
   const g = ONLINE_GAMES.find(x => x.id === id);
   if (roomMembers.length < g.min) { alert(`${g.label}은(는) ${g.min}명 이상 필요해요!`); return; }
-  maf = null; pendVotes = null; onTod = null;
+  maf = null; pendVotes = null; onTod = null; onSecret = null;
   g.fn();
 }
 function startOnLiar() {
@@ -1992,10 +2013,22 @@ function hostVoterGone(name) {
     // 남은 인원이 2명 미만이면 즉시 라운드 종료
     if (onTod.order.length < 2) { pendVotes = null; backToRoom(); return; }
   }
+  // 나만 몰라 로테이션에서 제거
+  if (onSecret) {
+    const i = onSecret.order.indexOf(name);
+    if (i >= 0) {
+      onSecret.order.splice(i, 1);
+      if (i <= onSecret.idx) onSecret.idx--;
+    }
+    if (onSecret.order.length < 3) { pendVotes = null; backToRoom(); return; }
+  }
   if (pendVotes) {
     if (pendVotes.id === 'tod') {
       // 고르던 사람이 나가면 다음 차례로
       if (pendVotes.voters[0] === name) { pendVotes = null; nextOnTod(); }
+    } else if (pendVotes.id === 'secretTarget' || pendVotes.id === 'secretChoice') {
+      // 뽑던/받던 사람이 나가면 다음 카드로
+      if (pendVotes.voters[0] === name) { pendVotes = null; nextOnSecret(); }
     } else {
       pendVotes.voters = pendVotes.voters.filter(v => v !== name);
       delete pendVotes.votes[name];
@@ -2077,6 +2110,36 @@ function maybeFinishPick() {
     if (onTod) onTod.order.forEach(n => sendTo(n, msg));
     else sendAll(msg);
     $('onPlayCtrl').innerHTML = '<button class="btn" onclick="nextOnTod()">다음 차례 →</button>' +
+      '<button class="btn ghost mt" onclick="backToRoom()">🏠 로비로</button>';
+  } else if (id === 'secretTarget') {
+    if (!onSecret) return;
+    const drawer = voters[0];
+    const target = votes[drawer];
+    if (!onSecret.order.includes(target) || !roomMembers.includes(target)) { nextOnSecret(); return; }
+    onSecret.target = target;
+    // 받는 사람 빼고 전원에게 카드 내용 공개
+    onSecret.order.filter(n => n !== target).forEach(n => sendTo(n, {
+      t: 'wait', title: '🙈 나만 몰라', text: onSecret.q,
+      sub: fixJosa(`${drawer}(이/가) ${target}에게 전달! ${target}만 내용을 몰라요 🤫\n${target}의 선택을 기다리는 중...`),
+    }));
+    pendVotes = { id: 'secretChoice', votes: {}, voters: [target] };
+    sendTo(target, {
+      t: 'pick', id: 'secretChoice', title: '🙈 나만 몰라',
+      q: '📇 카드가 도착했어요!\n지금 모두가 내용을 보면서 웃고 있는데\n당신만 볼 수 없어요 🤫',
+      options: [
+        { v: 'drink', label: '🍺 마시고 공개하기' },
+        { v: 'pass', label: '😎 안 궁금해요, 패스' },
+      ],
+    });
+  } else if (id === 'secretChoice') {
+    if (!onSecret) return;
+    const target = voters[0];
+    const drank = votes[target] === 'drink';
+    onSecret.order.forEach(n => sendTo(n, (drank || n !== target)
+      ? { t: 'result', title: '🙈 나만 몰라', text: onSecret.q,
+          sub: drank ? `🍺 ${target} 원샷하고 확인! 다들 납득했나요? 😆` : fixJosa(`${target}(은/는) 쿨하게 패스! 평생 모른 채 살아갑니다 😂`) }
+      : { t: 'result', title: '🙈 나만 몰라', text: '😎 쿨하게 패스!', sub: '카드 내용은 영원히 미스터리로... 다들 왜 웃는지 궁금하겠지만요 🤭' }));
+    $('onPlayCtrl').innerHTML = '<button class="btn" onclick="nextOnSecret()">다음 카드 →</button>' +
       '<button class="btn ghost mt" onclick="backToRoom()">🏠 로비로</button>';
   }
 }
@@ -2191,7 +2254,33 @@ function nextOnTod() {
   });
 }
 
-/* ----- 마피아 ----- */
+/* ----- 나만 몰라: 카드 내용을 받은 사람만 못 봄. 궁금하면 마시고 공개 ----- */
+let onSecret = null;
+const secretDeck = makeDeck(SECRET_QS);
+function startOnSecret() {
+  onSecret = { order: [...roomMembers], idx: -1, q: '', target: null };
+  nextOnSecret();
+}
+function nextOnSecret() {
+  if (!onSecret) return;
+  const curName = onSecret.order[onSecret.idx];
+  onSecret.order = onSecret.order.filter(n => roomMembers.includes(n));
+  if (onSecret.order.length < 3) { pendVotes = null; backToRoom(); return; }
+  const prevIdx = curName ? onSecret.order.indexOf(curName) : -1;
+  onSecret.idx = (prevIdx + 1) % onSecret.order.length;
+  const drawer = onSecret.order[onSecret.idx];
+  onSecret.q = '🃏 ' + secretDeck.draw() + '?';
+  onSecret.target = null;
+  pendVotes = { id: 'secretTarget', votes: {}, voters: [drawer] };
+  onSecret.order.forEach(n => {
+    if (n === drawer) sendTo(n, {
+      t: 'pick', id: 'secretTarget', title: '🙈 나만 몰라',
+      q: `당신이 뽑은 카드:\n"${onSecret.q}"\n\n누구에게 줄까요? (그 사람만 내용을 못 봐요)`,
+      options: onSecret.order.filter(x => x !== drawer),
+    });
+    else sendTo(n, { t: 'wait', title: '🙈 나만 몰라', text: `${drawer} 차례`, sub: '카드를 뽑아서 누군가에게 주는 중... 🃏' });
+  });
+}
 let maf = null;
 const MAF_NAME = { mafia: '🔪 마피아', doctor: '💉 의사', police: '🔍 경찰', citizen: '👤 시민' };
 const MAF_SUB = {
