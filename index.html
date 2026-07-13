@@ -2016,10 +2016,7 @@ function hostVoterGone(name) {
   // 나만 몰라 로테이션에서 제거
   if (onSecret) {
     const i = onSecret.order.indexOf(name);
-    if (i >= 0) {
-      onSecret.order.splice(i, 1);
-      if (i <= onSecret.idx) onSecret.idx--;
-    }
+    if (i >= 0) onSecret.order.splice(i, 1);
     if (onSecret.order.length < 3) { pendVotes = null; backToRoom(); return; }
   }
   if (pendVotes) {
@@ -2135,10 +2132,11 @@ function maybeFinishPick() {
     if (!onSecret) return;
     const target = voters[0];
     const drank = votes[target] === 'drink';
+    const nextNote = fixJosa(`\n다음 카드는 ${target}(이/가) 뽑아요! 🃏`);
     onSecret.order.forEach(n => sendTo(n, (drank || n !== target)
       ? { t: 'result', title: '🙈 나만 몰라', text: onSecret.q,
-          sub: drank ? `🍺 ${target} 원샷하고 확인! 다들 납득했나요? 😆` : fixJosa(`${target}(은/는) 쿨하게 패스! 평생 모른 채 살아갑니다 😂`) }
-      : { t: 'result', title: '🙈 나만 몰라', text: '😎 쿨하게 패스!', sub: '카드 내용은 영원히 미스터리로... 다들 왜 웃는지 궁금하겠지만요 🤭' }));
+          sub: (drank ? `🍺 ${target} 원샷하고 확인! 다들 납득했나요? 😆` : fixJosa(`${target}(은/는) 쿨하게 패스! 평생 모른 채 살아갑니다 😂`)) + nextNote }
+      : { t: 'result', title: '🙈 나만 몰라', text: '😎 쿨하게 패스!', sub: '카드 내용은 영원히 미스터리로... 다들 왜 웃는지 궁금하겠지만요 🤭' + nextNote }));
     $('onPlayCtrl').innerHTML = '<button class="btn" onclick="nextOnSecret()">다음 카드 →</button>' +
       '<button class="btn ghost mt" onclick="backToRoom()">🏠 로비로</button>';
   }
@@ -2258,17 +2256,23 @@ function nextOnTod() {
 let onSecret = null;
 const secretDeck = makeDeck(SECRET_QS);
 function startOnSecret() {
-  onSecret = { order: [...roomMembers], idx: -1, q: '', target: null };
+  onSecret = { order: [...roomMembers], drawer: null, q: '', target: null };
   nextOnSecret();
 }
 function nextOnSecret() {
   if (!onSecret) return;
-  const curName = onSecret.order[onSecret.idx];
   onSecret.order = onSecret.order.filter(n => roomMembers.includes(n));
   if (onSecret.order.length < 3) { pendVotes = null; backToRoom(); return; }
-  const prevIdx = curName ? onSecret.order.indexOf(curName) : -1;
-  onSecret.idx = (prevIdx + 1) % onSecret.order.length;
-  const drawer = onSecret.order[onSecret.idx];
+  // 체인 룰: 카드를 받았던 사람이 다음 카드를 뽑는다
+  // (첫 턴은 방장부터, 받은 사람이 나갔으면 이전 뽑은 사람 다음 순번으로)
+  let drawer;
+  if (onSecret.target && onSecret.order.includes(onSecret.target)) {
+    drawer = onSecret.target;
+  } else {
+    const prevIdx = onSecret.drawer ? onSecret.order.indexOf(onSecret.drawer) : -1;
+    drawer = onSecret.order[(prevIdx + 1) % onSecret.order.length];
+  }
+  onSecret.drawer = drawer;
   onSecret.q = '🃏 ' + secretDeck.draw() + '?';
   onSecret.target = null;
   pendVotes = { id: 'secretTarget', votes: {}, voters: [drawer] };
